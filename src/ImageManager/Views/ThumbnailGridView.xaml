@@ -1,0 +1,154 @@
+<UserControl x:Class="ImageManager.Views.ThumbnailGridView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DesignHeight="600"
+             d:DesignWidth="800">
+
+    <UserControl.Resources>
+        <!-- Placeholder image shown when thumbnail is null (loading or failed) -->
+        <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+
+        <!-- Thumbnail item size -->
+        <System:Double xmlns:System="clr-namespace:System;assembly=mscorlib" x:Key="ThumbnailWidth">180</System:Double>
+        <System:Double xmlns:System="clr-namespace:System;assembly=mscorlib" x:Key="ThumbnailHeight">180</System:Double>
+        <System:Double xmlns:System="clr-namespace:System;assembly=mscorlib" x:Key="ItemWidth">200</System:Double>
+        <System:Double xmlns:System="clr-namespace:System;assembly=mscorlib" x:Key="ItemHeight">230</System:Double>
+    </UserControl.Resources>
+
+    <Grid>
+        <!-- Loading indicator overlay (Req 1.6: async thumbnail loading) -->
+        <ui:ProgressRing IsIndeterminate="True"
+                         Width="48"
+                         Height="48"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibilityConverter}}"
+                         Panel.ZIndex="1" />
+
+        <!-- Empty state message when no images are loaded -->
+        <TextBlock Text="暂无图片，请导入图片开始使用"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   FontSize="14"
+                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"
+                   Panel.ZIndex="0">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Items.Count}" Value="0">
+                            <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+
+        <!--
+            Thumbnail Grid (Req 1.1, 1.2, 1.3, 1.4, 1.5)
+            Uses a ListBox with a WrapPanel as ItemsPanel for self-adaptive grid layout.
+            VirtualizingPanel properties enable UI virtualization for smooth scrolling
+            with large image collections.
+            - VirtualizationMode=Recycling: reuses item containers for better performance (Req 1.5)
+            - IsVirtualizing=True: enables UI virtualization (Req 1.2)
+            - ScrollUnit=Pixel: smooth pixel-based scrolling instead of item-based
+        -->
+        <ListBox x:Name="ThumbnailListBox"
+                 ItemsSource="{Binding Items}"
+                 VirtualizingPanel.IsVirtualizing="True"
+                 VirtualizingPanel.VirtualizationMode="Recycling"
+                 VirtualizingPanel.ScrollUnit="Pixel"
+                 VirtualizingPanel.CacheLength="2,2"
+                 VirtualizingPanel.CacheLengthUnit="Page"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 ScrollViewer.CanContentScroll="True"
+                 BorderThickness="0"
+                 Background="Transparent"
+                 SelectionMode="Single"
+                 Padding="8">
+
+            <!-- ItemsPanel: WrapPanel for self-adaptive grid layout (Req 1.3) -->
+            <ListBox.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel Orientation="Horizontal" />
+                </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+
+            <!-- ItemContainerStyle: handle click to select image for preview -->
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Padding" Value="4" />
+                    <Setter Property="Margin" Value="4" />
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="Width" Value="{StaticResource ItemWidth}" />
+                    <Setter Property="Height" Value="{StaticResource ItemHeight}" />
+                    <Setter Property="HorizontalContentAlignment" Value="Center" />
+                    <Setter Property="VerticalContentAlignment" Value="Top" />
+                </Style>
+            </ListBox.ItemContainerStyle>
+
+            <!-- ItemTemplate: thumbnail image + filename (Req 1.4) -->
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <Grid Width="{StaticResource ItemWidth}">
+                        <Grid.RowDefinitions>
+                            <!-- Thumbnail image area -->
+                            <RowDefinition Height="180" />
+                            <!-- Filename text area -->
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Thumbnail image (Req 1.1: display thumbnails in grid) -->
+                        <Border Grid.Row="0"
+                                Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                                CornerRadius="4"
+                                ClipToBounds="True">
+                            <Grid>
+                                <!-- Placeholder icon when thumbnail is not yet loaded -->
+                                <ui:SymbolIcon Symbol="Image24"
+                                               FontSize="32"
+                                               HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}">
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Thumbnail}" Value="{x:Null}">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
+
+                                <!-- Actual thumbnail image -->
+                                <Image Source="{Binding Thumbnail}"
+                                       Stretch="Uniform"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Filename label (Req 1.4: display filename for each thumbnail) -->
+                        <TextBlock Grid.Row="1"
+                                   Text="{Binding FileName}"
+                                   TextTrimming="CharacterEllipsis"
+                                   TextAlignment="Center"
+                                   MaxHeight="36"
+                                   Margin="4,4,4,0"
+                                   FontSize="12"
+                                   ToolTip="{Binding FileName}"
+                                   Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</UserControl>

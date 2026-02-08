@@ -1,0 +1,156 @@
+<UserControl x:Class="ImageManager.Views.SidebarView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DesignHeight="600"
+             d:DesignWidth="250">
+    <Grid>
+        <Grid.RowDefinitions>
+            <!-- Categories Section (top half) -->
+            <RowDefinition Height="*" />
+            <!-- Tags Section (bottom half) -->
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ==================== Categories Section ==================== -->
+        <Grid Grid.Row="0">
+            <Grid.RowDefinitions>
+                <!-- Header -->
+                <RowDefinition Height="Auto" />
+                <!-- "全部图片" option (Req 4.6) -->
+                <RowDefinition Height="Auto" />
+                <!-- Category list (Req 4.4) -->
+                <RowDefinition Height="*" />
+                <!-- "新建分类" button (Req 4.1) -->
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- Section Header -->
+            <TextBlock Grid.Row="0"
+                       Text="分类文件夹"
+                       FontSize="14"
+                       FontWeight="SemiBold"
+                       Margin="12,12,12,4"
+                       Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" />
+
+            <!-- "全部图片" option (Req 4.6): clicking sets SelectedCategory to null -->
+            <ListBoxItem x:Name="AllImagesItem"
+                         Grid.Row="1"
+                         Margin="4,0,4,0"
+                         Padding="8,6"
+                         Cursor="Hand"
+                         IsSelected="True"
+                         MouseLeftButtonUp="AllImages_Click">
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="Image24"
+                                   Margin="0,0,8,0" />
+                    <TextBlock Text="全部图片"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+            </ListBoxItem>
+
+            <!-- Category ListBox (Req 4.4: SelectedItem bound to SelectedCategory) -->
+            <ListBox x:Name="CategoryListBox"
+                     Grid.Row="2"
+                     ItemsSource="{Binding Categories}"
+                     SelectedItem="{Binding SelectedCategory, Mode=TwoWay}"
+                     Margin="4,0,4,0"
+                     BorderThickness="0"
+                     Background="Transparent"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     SelectionChanged="CategoryListBox_SelectionChanged">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Folder24"
+                                           Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding Name}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="8,6" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
+
+            <!-- "新建分类" button (Req 4.1) -->
+            <ui:Button Grid.Row="3"
+                       Content="新建分类"
+                       Command="{Binding AddCategoryCommand}"
+                       Icon="{ui:SymbolIcon Add24}"
+                       Margin="8,4,8,8"
+                       HorizontalAlignment="Stretch" />
+        </Grid>
+
+        <!-- Separator between sections -->
+        <Separator Grid.Row="0"
+                   VerticalAlignment="Bottom"
+                   Margin="8,0" />
+
+        <!-- ==================== Tags Section ==================== -->
+        <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <!-- Header with clear button -->
+                <RowDefinition Height="Auto" />
+                <!-- Tag list (Req 5.4) -->
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Section Header with clear filter button -->
+            <Grid Grid.Row="0" Margin="12,12,12,4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Grid.Column="0"
+                           Text="标签"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           VerticalAlignment="Center"
+                           Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}" />
+
+                <!-- Clear tag selection button (Req 5.3: deselect tag to show all) -->
+                <ui:Button Grid.Column="1"
+                           ToolTip="清除标签筛选"
+                           Click="ClearTagFilter_Click"
+                           Padding="4"
+                           Appearance="Secondary"
+                           Icon="{ui:SymbolIcon Dismiss24}"
+                           FontSize="10" />
+            </Grid>
+
+            <!-- Tag ListBox (Req 5.3: SelectedItem bound to SelectedTag, Req 5.4: displays all tags) -->
+            <ListBox x:Name="TagListBox"
+                     Grid.Row="1"
+                     ItemsSource="{Binding Tags}"
+                     SelectedItem="{Binding SelectedTag, Mode=TwoWay}"
+                     Margin="4,0,4,0"
+                     BorderThickness="0"
+                     Background="Transparent"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Tag24"
+                                           Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding Name}"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Padding" Value="8,6" />
+                    </Style>
+                </ListBox.ItemContainerStyle>
+            </ListBox>
+        </Grid>
+    </Grid>
+</UserControl>

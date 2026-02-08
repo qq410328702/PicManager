@@ -1,0 +1,32 @@
+<UserControl x:Class="ImageManager.Views.ToolbarView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             mc:Ignorable="d"
+             d:DesignHeight="48"
+             d:DesignWidth="600">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <!-- Search Box takes remaining space -->
+            <ColumnDefinition Width="*" />
+            <!-- Import Button auto-sized -->
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Search Box (Requirement 7.1: search by filename and tag name) -->
+        <ui:TextBox Grid.Column="0"
+                    PlaceholderText="搜索图片..."
+                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                    Icon="{ui:SymbolIcon Search24}" />
+
+        <!-- Import Button (Requirement 7.2: import images via toolbar) -->
+        <ui:Button Grid.Column="1"
+                   Content="导入图片"
+                   Command="{Binding ImportFilesCommand}"
+                   Icon="{ui:SymbolIcon ArrowImport24}"
+                   Appearance="Primary"
+                   Margin="8,0,0,0" />
+    </Grid>
+</UserControl>

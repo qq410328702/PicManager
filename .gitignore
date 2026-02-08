@@ -1,0 +1,32 @@
+## .NET / Visual Studio
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.dll
+*.exe
+*.pdb
+
+## IDE
+.idea/
+.vs/
+*.swp
+*~
+
+## OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+## Database
+*.db
+*.db-shm
+*.db-wal
+
+## Images storage
+src/ImageManager/bin/
+src/ImageManager/obj/
+tests/ImageManager.Tests/bin/
+tests/ImageManager.Tests/obj/
