@@ -7,7 +7,7 @@ namespace ImageManager.Views;
 /// <summary>
 /// ImagePreviewView - displays full-size image preview with file metadata and tag management.
 /// DataContext is bound to MainViewModel.ImagePreview (ImagePreviewViewModel).
-/// (Requirements: 2.1, 2.2, 2.3, 5.1, 5.2)
+/// (Requirements: 2.1, 2.2, 2.3, 3.3, 3.4, 5.1, 5.2)
 /// </summary>
 public partial class ImagePreviewView : UserControl
 {
@@ -20,6 +20,17 @@ public partial class ImagePreviewView : UserControl
     /// Gets the ImagePreviewViewModel from the DataContext.
     /// </summary>
     private ImagePreviewViewModel? ViewModel => DataContext as ImagePreviewViewModel;
+
+    /// <summary>
+    /// Sets keyboard focus to this control when loaded so that
+    /// KeyBinding for Left/Right arrow keys can be captured.
+    /// (Requirements 3.3, 3.4)
+    /// </summary>
+    private void UserControl_Loaded(object sender, System.Windows.RoutedEventArgs e)
+    {
+        Focusable = true;
+        Focus();
+    }
 
     /// <summary>
     /// Handles the Enter key press in the new tag TextBox.

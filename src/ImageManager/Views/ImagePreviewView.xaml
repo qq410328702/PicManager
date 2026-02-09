@@ -6,13 +6,25 @@
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              mc:Ignorable="d"
              d:DesignHeight="600"
-             d:DesignWidth="900">
+             d:DesignWidth="900"
+             Focusable="True"
+             Loaded="UserControl_Loaded">
 
     <!--
         ImagePreviewView - Full-size image preview with metadata and tag management.
         DataContext is bound to MainViewModel.ImagePreview (ImagePreviewViewModel).
-        (Requirements: 2.1, 2.2, 2.3, 5.1, 5.2)
+        (Requirements: 2.1, 2.2, 2.3, 3.3, 3.4, 5.1, 5.2)
     -->
+
+    <!-- Keyboard bindings for Left/Right arrow navigation (Requirements 3.3, 3.4) -->
+    <UserControl.InputBindings>
+        <KeyBinding Key="Left" Command="{Binding GoPreviousCommand}" />
+        <KeyBinding Key="Right" Command="{Binding GoNextCommand}" />
+    </UserControl.InputBindings>
+
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+    </UserControl.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
@@ -66,6 +78,28 @@
                        Appearance="Secondary"
                        Padding="8"
                        Icon="{ui:SymbolIcon ArrowLeft24}" />
+
+            <!-- Previous image button overlay at left center (Req 3.4: navigate to previous image) -->
+            <ui:Button HorizontalAlignment="Left"
+                       VerticalAlignment="Center"
+                       Margin="16,0,0,0"
+                       Command="{Binding GoPreviousCommand}"
+                       ToolTip="上一张 (←)"
+                       Appearance="Secondary"
+                       Padding="12"
+                       Icon="{ui:SymbolIcon ChevronLeft24}"
+                       Visibility="{Binding CanGoPrevious, Converter={StaticResource BooleanToVisibilityConverter}}" />
+
+            <!-- Next image button overlay at right center (Req 3.3: navigate to next image) -->
+            <ui:Button HorizontalAlignment="Right"
+                       VerticalAlignment="Center"
+                       Margin="0,0,16,0"
+                       Command="{Binding GoNextCommand}"
+                       ToolTip="下一张 (→)"
+                       Appearance="Secondary"
+                       Padding="12"
+                       Icon="{ui:SymbolIcon ChevronRight24}"
+                       Visibility="{Binding CanGoNext, Converter={StaticResource BooleanToVisibilityConverter}}" />
         </Grid>
 
         <!-- ==================== Right: Info Panel ==================== -->

@@ -50,21 +50,42 @@ public partial class App : Application
         services.AddTransient<IImageImportService>(sp =>
             new ImageImportService(sp.GetRequiredService<IImageRepository>()));
         services.AddSingleton<IThumbnailService>(sp => new ThumbnailService());
-        services.AddTransient<ISearchService, SearchService>();
+        services.AddSingleton<ISearchService, SearchService>();
         services.AddSingleton<IFileDialogService, FileDialogService>();
 
+        // DialogService - registered as singleton; the Window owner is set during OnStartup
+        services.AddSingleton<IDialogService>(sp =>
+        {
+            var mainWindow = sp.GetRequiredService<MainWindow>();
+            return new DialogService(mainWindow);
+        });
+
         // ViewModels
-        services.AddTransient<SidebarViewModel>();
-        services.AddTransient<ThumbnailGridViewModel>();
+        services.AddTransient<SidebarViewModel>(sp =>
+            new SidebarViewModel(
+                sp.GetRequiredService<ICategoryRepository>(),
+                sp.GetRequiredService<ITagRepository>(),
+                sp.GetRequiredService<IDialogService>(),
+                sp.GetRequiredService<ISearchService>()));
+        services.AddTransient<ThumbnailGridViewModel>(sp =>
+            new ThumbnailGridViewModel(
+                sp.GetRequiredService<IThumbnailService>(),
+                sp.GetRequiredService<IDialogService>(),
+                sp.GetRequiredService<IImageRepository>(),
+                sp.GetRequiredService<ISearchService>(),
+                sp.GetRequiredService<ICategoryRepository>(),
+                sp.GetRequiredService<ITagRepository>()));
         services.AddTransient<ImagePreviewViewModel>(sp =>
             new ImagePreviewViewModel(
                 sp.GetRequiredService<ITagRepository>(),
                 sp.GetRequiredService<IImageRepository>(),
-                sp.GetRequiredService<ICategoryRepository>()));
+                sp.GetRequiredService<ICategoryRepository>(),
+                sp.GetRequiredService<IDialogService>(),
+                sp.GetRequiredService<ISearchService>()));
         services.AddTransient<MainViewModel>();
 
         // Views
-        services.AddTransient<MainWindow>();
+        services.AddSingleton<MainWindow>();
     }
 
     /// <summary>
@@ -85,6 +106,12 @@ public partial class App : Application
         {
             dbContext.Database.Migrate();
         }
+
+        // Initialize disk cache path for thumbnails
+        var thumbnailService = _serviceProvider.GetRequiredService<IThumbnailService>();
+        var appBaseDir = AppDomain.CurrentDomain.BaseDirectory;
+        var thumbnailCachePath = System.IO.Path.Combine(appBaseDir, "thumbnails");
+        thumbnailService.SetDiskCachePath(thumbnailCachePath);
 
         // Create and show the main window with DI-resolved DataContext
         var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();

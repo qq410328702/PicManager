@@ -134,11 +134,17 @@ public class ImageLoadCountConsistencyPropertyTests
 
         var sidebar = new SidebarViewModel();
         var thumbnailGrid = new ThumbnailGridViewModel(thumbnailService);
-        var imagePreview = new ImagePreviewViewModel();
+        var imagePreview = new ImagePreviewViewModel(
+            Substitute.For<ITagRepository>(),
+            Substitute.For<IImageRepository>(),
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<IDialogService>(),
+            Substitute.For<ISearchService>());
 
         var mainVm = new MainViewModel(
             sidebar, thumbnailGrid, imagePreview,
-            importService, searchService, imageRepository, fileDialogService);
+            importService, searchService, imageRepository, fileDialogService,
+            Substitute.For<IDialogService>());
 
         // Act — simulate what happens when search text is cleared (restores all images)
         // We directly call UpdateImages as MainViewModel does internally

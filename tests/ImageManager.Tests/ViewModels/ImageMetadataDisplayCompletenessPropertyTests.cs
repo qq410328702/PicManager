@@ -132,7 +132,11 @@ public class ImageMetadataDisplayCompletenessPropertyTests
         tagRepository.GetTagsByImageAsync(Arg.Any<int>())
             .Returns(Task.FromResult(new List<Tag>()));
 
-        var vm = new ImagePreviewViewModel(tagRepository);
+        var imageRepository = Substitute.For<IImageRepository>();
+        var categoryRepository = Substitute.For<ICategoryRepository>();
+        categoryRepository.GetAllAsync().Returns(new List<Category>());
+        var dialogService = Substitute.For<IDialogService>();
+        var vm = new ImagePreviewViewModel(tagRepository, imageRepository, categoryRepository, dialogService, Substitute.For<ISearchService>());
         var imageInfo = ToImageInfo(imageData);
 
         // Act — LoadImageAsync sets metadata properties; we await it synchronously
@@ -175,7 +179,14 @@ public class ImageMetadataDisplayCompletenessPropertyTests
         var tagRepository = Substitute.For<ITagRepository>();
         tagRepository.GetTagsByImageAsync(Arg.Any<int>())
             .Returns(Task.FromResult(new List<Tag>()));
-        var previewVm = new ImagePreviewViewModel(tagRepository);
+        var categoryRepository = Substitute.For<ICategoryRepository>();
+        categoryRepository.GetAllAsync().Returns(new List<Category>());
+        var previewVm = new ImagePreviewViewModel(
+            tagRepository,
+            Substitute.For<IImageRepository>(),
+            categoryRepository,
+            Substitute.For<IDialogService>(),
+            Substitute.For<ISearchService>());
 
         var imageInfo = ToImageInfo(imageData);
 

@@ -4,13 +4,16 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ImageManager.ViewModels"
              mc:Ignorable="d"
              d:DesignHeight="48"
-             d:DesignWidth="600">
+             d:DesignWidth="800">
     <Grid>
         <Grid.ColumnDefinitions>
             <!-- Search Box takes remaining space -->
             <ColumnDefinition Width="*" />
+            <!-- Sort Button auto-sized -->
+            <ColumnDefinition Width="Auto" />
             <!-- Import Button auto-sized -->
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
@@ -21,8 +24,39 @@
                     Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                     Icon="{ui:SymbolIcon Search24}" />
 
+        <!-- Sort Dropdown (Requirement 12.1: sort options in toolbar) -->
+        <ui:DropDownButton Grid.Column="1"
+                           Content="排序"
+                           Icon="{ui:SymbolIcon ArrowSort24}"
+                           Margin="8,0,0,0">
+            <ui:DropDownButton.Flyout>
+                <ContextMenu>
+                    <MenuItem Header="导入时间↓"
+                              Command="{Binding ThumbnailGrid.SortCommand}"
+                              CommandParameter="{x:Static vm:SortMode.ImportTimeDesc}" />
+                    <MenuItem Header="导入时间↑"
+                              Command="{Binding ThumbnailGrid.SortCommand}"
+                              CommandParameter="{x:Static vm:SortMode.ImportTimeAsc}" />
+                    <Separator />
+                    <MenuItem Header="文件名 A-Z"
+                              Command="{Binding ThumbnailGrid.SortCommand}"
+                              CommandParameter="{x:Static vm:SortMode.FileNameAsc}" />
+                    <MenuItem Header="文件名 Z-A"
+                              Command="{Binding ThumbnailGrid.SortCommand}"
+                              CommandParameter="{x:Static vm:SortMode.FileNameDesc}" />
+                    <Separator />
+                    <MenuItem Header="文件大小↑"
+                              Command="{Binding ThumbnailGrid.SortCommand}"
+                              CommandParameter="{x:Static vm:SortMode.FileSizeAsc}" />
+                    <MenuItem Header="文件大小↓"
+                              Command="{Binding ThumbnailGrid.SortCommand}"
+                              CommandParameter="{x:Static vm:SortMode.FileSizeDesc}" />
+                </ContextMenu>
+            </ui:DropDownButton.Flyout>
+        </ui:DropDownButton>
+
         <!-- Import Button (Requirement 7.2: import images via toolbar) -->
-        <ui:Button Grid.Column="1"
+        <ui:Button Grid.Column="2"
                    Content="导入图片"
                    Command="{Binding ImportFilesCommand}"
                    Icon="{ui:SymbolIcon ArrowImport24}"

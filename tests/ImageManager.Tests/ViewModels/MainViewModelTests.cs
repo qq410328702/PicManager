@@ -13,6 +13,7 @@ public class MainViewModelTests
     private readonly ISearchService _searchService;
     private readonly IImageRepository _imageRepository;
     private readonly IFileDialogService _fileDialogService;
+    private readonly IDialogService _dialogService;
     private readonly SidebarViewModel _sidebar;
     private readonly ThumbnailGridViewModel _thumbnailGrid;
     private readonly ImagePreviewViewModel _imagePreview;
@@ -23,9 +24,15 @@ public class MainViewModelTests
         _searchService = Substitute.For<ISearchService>();
         _imageRepository = Substitute.For<IImageRepository>();
         _fileDialogService = Substitute.For<IFileDialogService>();
+        _dialogService = Substitute.For<IDialogService>();
         _sidebar = new SidebarViewModel();
         _thumbnailGrid = new ThumbnailGridViewModel();
-        _imagePreview = new ImagePreviewViewModel();
+        _imagePreview = new ImagePreviewViewModel(
+            Substitute.For<ITagRepository>(),
+            Substitute.For<IImageRepository>(),
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<IDialogService>(),
+            Substitute.For<ISearchService>());
     }
 
     private MainViewModel CreateViewModel()
@@ -37,7 +44,8 @@ public class MainViewModelTests
             _imageImportService,
             _searchService,
             _imageRepository,
-            _fileDialogService);
+            _fileDialogService,
+            _dialogService);
     }
 
     #region Constructor Tests
@@ -91,7 +99,7 @@ public class MainViewModelTests
         });
 
         var vm = CreateViewModel();
-        vm.AskImportMode = () => Task.FromResult<ImportMode?>(ImportMode.Copy);
+        _dialogService.ShowImportModeDialogAsync().Returns(Task.FromResult<ImportMode?>(ImportMode.Copy));
 
         // Act
         await vm.ImportFilesCommand.ExecuteAsync(null);
@@ -112,7 +120,7 @@ public class MainViewModelTests
             .Returns((string[]?)null);
 
         var vm = CreateViewModel();
-        vm.AskImportMode = () => Task.FromResult<ImportMode?>(ImportMode.Copy);
+        _dialogService.ShowImportModeDialogAsync().Returns(Task.FromResult<ImportMode?>(ImportMode.Copy));
 
         // Act
         await vm.ImportFilesCommand.ExecuteAsync(null);
@@ -133,7 +141,7 @@ public class MainViewModelTests
             .Returns(Array.Empty<string>());
 
         var vm = CreateViewModel();
-        vm.AskImportMode = () => Task.FromResult<ImportMode?>(ImportMode.Copy);
+        _dialogService.ShowImportModeDialogAsync().Returns(Task.FromResult<ImportMode?>(ImportMode.Copy));
 
         // Act
         await vm.ImportFilesCommand.ExecuteAsync(null);
@@ -162,7 +170,7 @@ public class MainViewModelTests
         _imageRepository.GetAllAsync().Returns(allImages);
 
         var vm = CreateViewModel();
-        vm.AskImportMode = () => Task.FromResult<ImportMode?>(ImportMode.Copy);
+        _dialogService.ShowImportModeDialogAsync().Returns(Task.FromResult<ImportMode?>(ImportMode.Copy));
 
         // Act
         await vm.ImportFilesCommand.ExecuteAsync(null);
@@ -190,7 +198,7 @@ public class MainViewModelTests
         _searchService.SearchAsync("sunset", null, null).Returns(searchResults);
 
         var vm = CreateViewModel();
-        vm.AskImportMode = () => Task.FromResult<ImportMode?>(ImportMode.Copy);
+        _dialogService.ShowImportModeDialogAsync().Returns(Task.FromResult<ImportMode?>(ImportMode.Copy));
         // Set search text without triggering the OnSearchTextChanged auto-restore
         // by setting it before the import
         vm.SearchText = "sunset";
@@ -436,10 +444,10 @@ public class MainViewModelTests
         // Act - change search text to a non-empty value
         vm.SearchText = "test";
 
-        // Allow async operation to complete
-        await Task.Delay(100);
+        // Allow async operation to complete (debounce delay is 300ms)
+        await Task.Delay(500);
 
-        // Assert - OnSearchTextChanged triggers RefreshThumbnailGridAsync which calls SearchAsync
+        // Assert - OnSearchTextChanged triggers debounced RefreshThumbnailGridAsync which calls SearchAsync
         await _searchService.Received().SearchAsync("test", null, null);
     }
 

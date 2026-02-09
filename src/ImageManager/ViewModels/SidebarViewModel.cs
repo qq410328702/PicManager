@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ImageManager.Data;
 using ImageManager.Models;
+using ImageManager.Services;
 
 namespace ImageManager.ViewModels;
 
@@ -14,6 +15,8 @@ public partial class SidebarViewModel : ObservableObject
 {
     private readonly ICategoryRepository? _categoryRepository;
     private readonly ITagRepository? _tagRepository;
+    private readonly IDialogService? _dialogService;
+    private readonly ISearchService? _searchService;
 
     [ObservableProperty]
     private ObservableCollection<Category> categories = new();
@@ -41,12 +44,14 @@ public partial class SidebarViewModel : ObservableObject
     }
 
     /// <summary>
-    /// DI constructor that accepts repository dependencies.
+    /// DI constructor that accepts repository dependencies and IDialogService.
     /// </summary>
-    public SidebarViewModel(ICategoryRepository categoryRepository, ITagRepository tagRepository)
+    public SidebarViewModel(ICategoryRepository categoryRepository, ITagRepository tagRepository, IDialogService? dialogService = null, ISearchService? searchService = null)
     {
         _categoryRepository = categoryRepository;
         _tagRepository = tagRepository;
+        _dialogService = dialogService;
+        _searchService = searchService;
     }
 
     /// <summary>
@@ -106,19 +111,34 @@ public partial class SidebarViewModel : ObservableObject
         };
 
         await _categoryRepository.AddAsync(newCategory);
+
+        // Invalidate search cache after data change
+        _searchService?.InvalidateCache();
+
         await LoadCategoriesAsync();
     }
 
     /// <summary>
-    /// Updates the name of an existing category in the repository
-    /// and refreshes the category list (Requirement 4.2).
+    /// Prompts the user for a new category name using IDialogService and updates
+    /// the category in the repository (Requirement 4.2, 9.2).
     /// </summary>
     [RelayCommand]
     private async Task RenameCategoryAsync(Category category)
     {
         if (_categoryRepository == null || category == null) return;
 
+        if (_dialogService != null)
+        {
+            var newName = await _dialogService.ShowInputDialogAsync("重命名分类", "请输入新的分类名称：", category.Name);
+            if (string.IsNullOrWhiteSpace(newName)) return;
+            category.Name = newName.Trim();
+        }
+
         await _categoryRepository.UpdateAsync(category);
+
+        // Invalidate search cache after data change
+        _searchService?.InvalidateCache();
+
         await LoadCategoriesAsync();
     }
 
@@ -135,6 +155,10 @@ public partial class SidebarViewModel : ObservableObject
         var wasSelected = SelectedCategory?.Id == category.Id;
 
         await _categoryRepository.DeleteAsync(category.Id);
+
+        // Invalidate search cache after data change
+        _searchService?.InvalidateCache();
+
         await LoadCategoriesAsync();
 
         if (wasSelected)

@@ -47,12 +47,15 @@ public class TagRepository : ITagRepository
     public async Task DeleteAsync(int tagId)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
+
+        // First, remove all ImageTag associations for this tag
         var imageTags = await context.ImageTags
             .Where(it => it.TagId == tagId)
             .ToListAsync();
 
         context.ImageTags.RemoveRange(imageTags);
 
+        // Then delete the tag record
         var tag = await context.Tags.FindAsync(tagId);
         if (tag != null)
         {

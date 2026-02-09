@@ -39,6 +39,8 @@ public class CategoryRepository : ICategoryRepository
     public async Task DeleteAsync(int categoryId)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
+
+        // First, set CategoryId to null for all images in this category
         var images = await context.Images
             .Where(i => i.CategoryId == categoryId)
             .ToListAsync();
@@ -48,6 +50,7 @@ public class CategoryRepository : ICategoryRepository
             image.CategoryId = null;
         }
 
+        // Then delete the category record
         var category = await context.Categories.FindAsync(categoryId);
         if (category != null)
         {
