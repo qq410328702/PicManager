@@ -4,6 +4,7 @@ using FsCheck.Fluent;
 using FsCheck.Xunit;
 using ImageManager.Data;
 using ImageManager.Models;
+using ImageManager.Services;
 using ImageManager.ViewModels;
 using NSubstitute;
 
@@ -85,7 +86,7 @@ public class TagListCompletenessPropertyTests
         var tagRepository = Substitute.For<ITagRepository>();
         tagRepository.GetAllAsync().Returns(Task.FromResult(tagList));
 
-        var vm = new SidebarViewModel(categoryRepository, tagRepository);
+        var vm = new SidebarViewModel(categoryRepository, tagRepository, Substitute.For<IDialogService>(), Substitute.For<ISearchService>());
 
         // Act
         vm.LoadTagsAsync().GetAwaiter().GetResult();
@@ -113,7 +114,7 @@ public class TagListCompletenessPropertyTests
         var tagRepository = Substitute.For<ITagRepository>();
         tagRepository.GetAllAsync().Returns(Task.FromResult(tagList));
 
-        var vm = new SidebarViewModel(categoryRepository, tagRepository);
+        var vm = new SidebarViewModel(categoryRepository, tagRepository, Substitute.For<IDialogService>(), Substitute.For<ISearchService>());
 
         // Act
         vm.LoadTagsAsync().GetAwaiter().GetResult();
@@ -144,7 +145,7 @@ public class TagListCompletenessPropertyTests
         var tagRepository = Substitute.For<ITagRepository>();
         tagRepository.GetAllAsync().Returns(Task.FromResult(tagList));
 
-        var vm = new SidebarViewModel(categoryRepository, tagRepository);
+        var vm = new SidebarViewModel(categoryRepository, tagRepository, Substitute.For<IDialogService>(), Substitute.For<ISearchService>());
 
         // Act
         vm.LoadTagsAsync().GetAwaiter().GetResult();

@@ -96,7 +96,13 @@ public class ImageLoadCountConsistencyPropertyTests
     {
         // Arrange
         var thumbnailService = Substitute.For<IThumbnailService>();
-        var vm = new ThumbnailGridViewModel(thumbnailService);
+        var vm = new ThumbnailGridViewModel(
+            thumbnailService,
+            Substitute.For<IDialogService>(),
+            Substitute.For<IImageRepository>(),
+            Substitute.For<ISearchService>(),
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<ITagRepository>());
         var imageInfoList = ToImageInfoList(dataset.Images);
 
         // Act
@@ -132,8 +138,18 @@ public class ImageLoadCountConsistencyPropertyTests
         var fileDialogService = Substitute.For<IFileDialogService>();
         var thumbnailService = Substitute.For<IThumbnailService>();
 
-        var sidebar = new SidebarViewModel();
-        var thumbnailGrid = new ThumbnailGridViewModel(thumbnailService);
+        var sidebar = new SidebarViewModel(
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<ITagRepository>(),
+            Substitute.For<IDialogService>(),
+            Substitute.For<ISearchService>());
+        var thumbnailGrid = new ThumbnailGridViewModel(
+            thumbnailService,
+            Substitute.For<IDialogService>(),
+            Substitute.For<IImageRepository>(),
+            Substitute.For<ISearchService>(),
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<ITagRepository>());
         var imagePreview = new ImagePreviewViewModel(
             Substitute.For<ITagRepository>(),
             Substitute.For<IImageRepository>(),
@@ -172,7 +188,13 @@ public class ImageLoadCountConsistencyPropertyTests
         var filteredImages = imageInfoList.Where((_, idx) => idx % 2 == 0).ToList();
 
         var thumbnailService = Substitute.For<IThumbnailService>();
-        var vm = new ThumbnailGridViewModel(thumbnailService);
+        var vm = new ThumbnailGridViewModel(
+            thumbnailService,
+            Substitute.For<IDialogService>(),
+            Substitute.For<IImageRepository>(),
+            Substitute.For<ISearchService>(),
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<ITagRepository>());
 
         // Act — load only the filtered images (as would happen when a category is selected)
         vm.UpdateImages(filteredImages);

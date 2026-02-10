@@ -101,7 +101,13 @@ public class ImageMetadataDisplayCompletenessPropertyTests
     {
         // Arrange
         var thumbnailService = Substitute.For<IThumbnailService>();
-        var vm = new ThumbnailGridViewModel(thumbnailService);
+        var vm = new ThumbnailGridViewModel(
+            thumbnailService,
+            Substitute.For<IDialogService>(),
+            Substitute.For<IImageRepository>(),
+            Substitute.For<ISearchService>(),
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<ITagRepository>());
         var imageInfo = ToImageInfo(imageData);
 
         // Act
@@ -174,7 +180,13 @@ public class ImageMetadataDisplayCompletenessPropertyTests
     {
         // Arrange
         var thumbnailService = Substitute.For<IThumbnailService>();
-        var gridVm = new ThumbnailGridViewModel(thumbnailService);
+        var gridVm = new ThumbnailGridViewModel(
+            thumbnailService,
+            Substitute.For<IDialogService>(),
+            Substitute.For<IImageRepository>(),
+            Substitute.For<ISearchService>(),
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<ITagRepository>());
 
         var tagRepository = Substitute.For<ITagRepository>();
         tagRepository.GetTagsByImageAsync(Arg.Any<int>())

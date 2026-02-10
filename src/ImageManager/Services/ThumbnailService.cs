@@ -67,7 +67,7 @@ public class ThumbnailService : IThumbnailService
 
         var cacheKey = BuildCacheKey(imagePath, size);
 
-        // 1. Check memory LRU cache
+        // 1. Check memory LRU cache (uses file path key, no hash needed)
         lock (_cacheLock)
         {
             if (_cacheMap.TryGetValue(cacheKey, out var node))
@@ -79,19 +79,22 @@ public class ThumbnailService : IThumbnailService
             }
         }
 
-        // 2. Check disk cache
-        BitmapImage? diskCachedThumbnail = await TryLoadFromDiskCacheAsync(imagePath, size);
+        // 2. Compute file hash once for disk cache operations
+        var fileHash = await FileHashHelper.ComputeHashAsync(imagePath);
+
+        // 3. Check disk cache (pass pre-computed hash)
+        BitmapImage? diskCachedThumbnail = await TryLoadFromDiskCacheAsync(fileHash, size);
         if (diskCachedThumbnail != null)
         {
             AddToMemoryCache(cacheKey, diskCachedThumbnail);
             return diskCachedThumbnail;
         }
 
-        // 3. Generate new thumbnail
+        // 4. Generate new thumbnail
         var thumbnail = await Task.Run(() => GenerateThumbnail(imagePath, size));
 
-        // Write to disk cache (best effort)
-        await TryWriteToDiskCacheAsync(imagePath, size, thumbnail);
+        // Write to disk cache (pass pre-computed hash, best effort)
+        TryWriteToDiskCache(fileHash, size, thumbnail);
 
         // Add to memory cache
         AddToMemoryCache(cacheKey, thumbnail);
@@ -154,15 +157,15 @@ public class ThumbnailService : IThumbnailService
         }
     }
 
-    private async Task<BitmapImage?> TryLoadFromDiskCacheAsync(string imagePath, int size)
+    private async Task<BitmapImage?> TryLoadFromDiskCacheAsync(string fileHash, int size)
     {
         if (string.IsNullOrEmpty(_diskCachePath))
             return null;
 
         try
         {
-            var diskCacheFilePath = await GetDiskCacheFilePathAsync(imagePath, size);
-            if (diskCacheFilePath == null || !File.Exists(diskCacheFilePath))
+            var diskCacheFilePath = GetDiskCacheFilePath(fileHash, size);
+            if (!File.Exists(diskCacheFilePath))
                 return null;
 
             return await Task.Run(() =>
@@ -183,7 +186,7 @@ public class ThumbnailService : IThumbnailService
         }
     }
 
-    private async Task TryWriteToDiskCacheAsync(string imagePath, int size, BitmapImage thumbnail)
+    private void TryWriteToDiskCache(string fileHash, int size, BitmapImage thumbnail)
     {
         if (string.IsNullOrEmpty(_diskCachePath))
             return;
@@ -196,18 +199,13 @@ public class ThumbnailService : IThumbnailService
                 Directory.CreateDirectory(_diskCachePath);
             }
 
-            var diskCacheFilePath = await GetDiskCacheFilePathAsync(imagePath, size);
-            if (diskCacheFilePath == null)
-                return;
+            var diskCacheFilePath = GetDiskCacheFilePath(fileHash, size);
 
-            await Task.Run(() =>
-            {
-                var encoder = new JpegBitmapEncoder();
-                encoder.Frames.Add(BitmapFrame.Create(thumbnail));
+            var encoder = new JpegBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(thumbnail));
 
-                using var fileStream = new FileStream(diskCacheFilePath, FileMode.Create, FileAccess.Write);
-                encoder.Save(fileStream);
-            });
+            using var fileStream = new FileStream(diskCacheFilePath, FileMode.Create, FileAccess.Write);
+            encoder.Save(fileStream);
         }
         catch
         {
@@ -215,19 +213,10 @@ public class ThumbnailService : IThumbnailService
         }
     }
 
-    private async Task<string?> GetDiskCacheFilePathAsync(string imagePath, int size)
+    private string GetDiskCacheFilePath(string fileHash, int size)
     {
-        try
-        {
-            var fileHash = await FileHashHelper.ComputeHashAsync(imagePath);
-            var fileName = $"{fileHash}_{size}.jpg";
-            return Path.Combine(_diskCachePath!, fileName);
-        }
-        catch
-        {
-            // Hash computation failed (file not accessible, etc.)
-            return null;
-        }
+        var fileName = $"{fileHash}_{size}.jpg";
+        return Path.Combine(_diskCachePath!, fileName);
     }
 
     private static string BuildCacheKey(string imagePath, int size)

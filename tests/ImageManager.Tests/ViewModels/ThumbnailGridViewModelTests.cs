@@ -14,15 +14,31 @@ namespace ImageManager.Tests.ViewModels;
 public class ThumbnailGridViewModelTests
 {
     private readonly IThumbnailService _thumbnailService;
+    private readonly IDialogService _dialogService;
+    private readonly IImageRepository _imageRepository;
+    private readonly ISearchService _searchService;
+    private readonly ICategoryRepository _categoryRepository;
+    private readonly ITagRepository _tagRepository;
 
     public ThumbnailGridViewModelTests()
     {
         _thumbnailService = Substitute.For<IThumbnailService>();
+        _dialogService = Substitute.For<IDialogService>();
+        _imageRepository = Substitute.For<IImageRepository>();
+        _searchService = Substitute.For<ISearchService>();
+        _categoryRepository = Substitute.For<ICategoryRepository>();
+        _tagRepository = Substitute.For<ITagRepository>();
     }
 
     private ThumbnailGridViewModel CreateViewModel()
     {
-        return new ThumbnailGridViewModel(_thumbnailService);
+        return new ThumbnailGridViewModel(
+            _thumbnailService,
+            _dialogService,
+            _imageRepository,
+            _searchService,
+            _categoryRepository,
+            _tagRepository);
     }
 
     private static List<ImageInfo> CreateSampleImages(int count = 3)
@@ -42,9 +58,9 @@ public class ThumbnailGridViewModelTests
     #region Constructor Tests
 
     [Fact]
-    public void ParameterlessConstructor_InitializesEmptyCollections()
+    public void Constructor_InitializesEmptyCollections()
     {
-        var vm = new ThumbnailGridViewModel();
+        var vm = CreateViewModel();
 
         vm.Images.Should().BeEmpty();
         vm.Items.Should().BeEmpty();
@@ -150,12 +166,12 @@ public class ThumbnailGridViewModelTests
     }
 
     [Fact]
-    public void UpdateImages_WithParameterlessConstructor_WorksWithoutThumbnailService()
+    public void UpdateImages_WithMockedDependencies_WorksCorrectly()
     {
-        var vm = new ThumbnailGridViewModel();
+        var vm = CreateViewModel();
         var images = CreateSampleImages();
 
-        // Should not throw even without thumbnail service
+        // Should not throw with mocked dependencies
         vm.UpdateImages(images);
 
         vm.Images.Should().HaveCount(3);
@@ -917,17 +933,19 @@ public class ThumbnailGridViewModelTests
     }
 
     [Fact]
-    public async Task BatchDeleteCommand_WithNullDependencies_DoesNothing()
+    public async Task BatchDeleteCommand_WithMockedDependencies_DoesNotDeleteWithoutConfirmation()
     {
-        // Using parameterless constructor (no dependencies)
-        var vm = new ThumbnailGridViewModel();
+        // Using DI constructor with mocked dependencies
+        var dialogService = Substitute.For<IDialogService>();
+        dialogService.ShowConfirmDeleteDialogAsync(Arg.Any<string>()).Returns(false);
+        var vm = CreateViewModelWithAllDependencies(dialogService: dialogService);
         vm.UpdateImages(CreateSampleImages(3));
         vm.ToggleSelectionCommand.Execute(vm.Items[0]);
 
-        // Should not throw
+        // Should not delete when dialog returns false
         await vm.BatchDeleteCommand.ExecuteAsync(null);
 
-        // Nothing should change
+        // All items should remain
         vm.Items.Should().HaveCount(3);
     }
 

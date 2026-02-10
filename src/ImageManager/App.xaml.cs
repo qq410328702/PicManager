@@ -41,16 +41,18 @@ public partial class App : Application
             options.UseSqlite($"Data Source={dbPath}");
         });
 
-        // Repositories
-        services.AddTransient<IImageRepository, ImageRepository>();
-        services.AddTransient<ICategoryRepository, CategoryRepository>();
-        services.AddTransient<ITagRepository, TagRepository>();
+        // Repositories (Singleton - stateless, use IDbContextFactory for short-lived DbContext)
+        // Requirements: 7.1, 7.2
+        services.AddSingleton<IImageRepository, ImageRepository>();
+        services.AddSingleton<ICategoryRepository, CategoryRepository>();
+        services.AddSingleton<ITagRepository, TagRepository>();
 
         // Services
         services.AddTransient<IImageImportService>(sp =>
             new ImageImportService(sp.GetRequiredService<IImageRepository>()));
         services.AddSingleton<IThumbnailService>(sp => new ThumbnailService());
-        services.AddSingleton<ISearchService, SearchService>();
+        services.AddSingleton<ISearchService>(sp =>
+            new SearchService(sp.GetRequiredService<IImageRepository>(), maxCacheSize: 100));
         services.AddSingleton<IFileDialogService, FileDialogService>();
 
         // DialogService - registered as singleton; the Window owner is set during OnStartup

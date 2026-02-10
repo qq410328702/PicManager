@@ -91,8 +91,18 @@ public class SearchDebounceCancellationPropertyTests
         imageRepository.GetAllAsync()
             .Returns(Task.FromResult(new List<ImageInfo>()));
 
-        var sidebar = new SidebarViewModel();
-        var thumbnailGrid = new ThumbnailGridViewModel();
+        var sidebar = new SidebarViewModel(
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<ITagRepository>(),
+            Substitute.For<IDialogService>(),
+            Substitute.For<ISearchService>());
+        var thumbnailGrid = new ThumbnailGridViewModel(
+            Substitute.For<IThumbnailService>(),
+            Substitute.For<IDialogService>(),
+            Substitute.For<IImageRepository>(),
+            Substitute.For<ISearchService>(),
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<ITagRepository>());
         var imagePreview = new ImagePreviewViewModel(
             Substitute.For<ITagRepository>(),
             Substitute.For<IImageRepository>(),

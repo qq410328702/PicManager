@@ -2,6 +2,7 @@ using FluentAssertions;
 using FsCheck;
 using FsCheck.Fluent;
 using FsCheck.Xunit;
+using ImageManager.Data;
 using ImageManager.Models;
 using ImageManager.Services;
 using ImageManager.ViewModels;
@@ -123,7 +124,13 @@ public class ConcurrentLoadCountInvariancePropertyTests
     {
         // Arrange
         var thumbnailService = CreateMockThumbnailService(dataset.Images);
-        var vm = new ThumbnailGridViewModel(thumbnailService);
+        var vm = new ThumbnailGridViewModel(
+            thumbnailService,
+            Substitute.For<IDialogService>(),
+            Substitute.For<IImageRepository>(),
+            Substitute.For<ISearchService>(),
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<ITagRepository>());
         var imageInfoList = ToImageInfoList(dataset.Images);
         var expectedCount = dataset.Images.Count;
 
@@ -149,7 +156,13 @@ public class ConcurrentLoadCountInvariancePropertyTests
     {
         // Arrange
         var thumbnailService = CreateMockThumbnailService(dataset.Images);
-        var vm = new ThumbnailGridViewModel(thumbnailService);
+        var vm = new ThumbnailGridViewModel(
+            thumbnailService,
+            Substitute.For<IDialogService>(),
+            Substitute.For<IImageRepository>(),
+            Substitute.For<ISearchService>(),
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<ITagRepository>());
         var imageInfoList = ToImageInfoList(dataset.Images);
         var expectedCount = dataset.Images.Count;
 

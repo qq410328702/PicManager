@@ -16,12 +16,12 @@ namespace ImageManager.ViewModels;
 /// </summary>
 public partial class ThumbnailGridViewModel : ObservableObject
 {
-    private readonly IThumbnailService? _thumbnailService;
-    private readonly IDialogService? _dialogService;
-    private readonly IImageRepository? _imageRepository;
-    private readonly ISearchService? _searchService;
-    private readonly ICategoryRepository? _categoryRepository;
-    private readonly ITagRepository? _tagRepository;
+    private readonly IThumbnailService _thumbnailService;
+    private readonly IDialogService _dialogService;
+    private readonly IImageRepository _imageRepository;
+    private readonly ISearchService _searchService;
+    private readonly ICategoryRepository _categoryRepository;
+    private readonly ITagRepository _tagRepository;
 
     [ObservableProperty]
     private ObservableCollection<ImageInfo> images = new();
@@ -70,23 +70,8 @@ public partial class ThumbnailGridViewModel : ObservableObject
     public Action<int>? ImageSelectedCallback { get; set; }
 
     /// <summary>
-    /// Parameterless constructor for backward compatibility (used in tests and design-time).
-    /// </summary>
-    public ThumbnailGridViewModel()
-    {
-    }
-
-    /// <summary>
-    /// Constructor that accepts only the thumbnail service dependency (backward compatibility).
-    /// </summary>
-    public ThumbnailGridViewModel(IThumbnailService thumbnailService)
-    {
-        _thumbnailService = thumbnailService;
-    }
-
-    /// <summary>
-    /// Full DI constructor that accepts all dependencies needed for batch operations.
-    /// (Requirements: 11.2, 11.3, 11.4, 11.5)
+    /// DI constructor that accepts all dependencies.
+    /// (Requirements: 9.2, 9.3, 11.2, 11.3, 11.4, 11.5)
     /// </summary>
     public ThumbnailGridViewModel(
         IThumbnailService thumbnailService,
@@ -206,10 +191,17 @@ public partial class ThumbnailGridViewModel : ObservableObject
             FileName = img.FileName,
             FilePath = img.StoragePath,
             FileSize = img.FileSize,
-            ImportedAt = img.ImportedAt
+            ImportedAt = img.ImportedAt,
+            ThumbnailService = _thumbnailService
         }).ToList();
 
-        Items = new ObservableCollection<ThumbnailItem>(thumbnailItems);
+        // Use Clear + Add to reuse the same ObservableCollection instance,
+        // minimizing UI container destruction/recreation (Requirement 3.2)
+        Items.Clear();
+        foreach (var item in thumbnailItems)
+        {
+            Items.Add(item);
+        }
 
         // Clear selection when images are refreshed
         SyncSelectedItems();
@@ -236,10 +228,17 @@ public partial class ThumbnailGridViewModel : ObservableObject
             FileName = img.FileName,
             FilePath = img.StoragePath,
             FileSize = img.FileSize,
-            ImportedAt = img.ImportedAt
+            ImportedAt = img.ImportedAt,
+            ThumbnailService = _thumbnailService
         }).ToList();
 
-        Items = new ObservableCollection<ThumbnailItem>(thumbnailItems);
+        // Use Clear + Add to reuse the same ObservableCollection instance,
+        // minimizing UI container destruction/recreation (Requirement 3.2)
+        Items.Clear();
+        foreach (var item in thumbnailItems)
+        {
+            Items.Add(item);
+        }
 
         // Apply current sort order
         ApplySort();
@@ -279,9 +278,6 @@ public partial class ThumbnailGridViewModel : ObservableObject
     [RelayCommand]
     private async Task BatchDeleteAsync()
     {
-        if (_dialogService == null || _imageRepository == null)
-            return;
-
         var itemsToDelete = SelectedItems.ToList();
         if (itemsToDelete.Count == 0)
             return;
@@ -316,16 +312,13 @@ public partial class ThumbnailGridViewModel : ObservableObject
                 }
 
                 // Clean up disk cache
-                if (_thumbnailService != null)
+                try
                 {
-                    try
-                    {
-                        await _thumbnailService.CleanupDiskCacheAsync(item.FilePath);
-                    }
-                    catch
-                    {
-                        // Cache cleanup failure is non-critical, continue.
-                    }
+                    await _thumbnailService.CleanupDiskCacheAsync(item.FilePath);
+                }
+                catch
+                {
+                    // Cache cleanup failure is non-critical, continue.
                 }
 
                 // Remove from Items and Images collections
@@ -349,7 +342,7 @@ public partial class ThumbnailGridViewModel : ObservableObject
         _lastSelectedIndex = -1;
 
         // Invalidate search cache since data changed
-        _searchService?.InvalidateCache();
+        _searchService.InvalidateCache();
 
         // Report failures if any (Requirement 11.5)
         if (failedItems.Count > 0)
@@ -369,9 +362,6 @@ public partial class ThumbnailGridViewModel : ObservableObject
     [RelayCommand]
     private async Task BatchChangeCategoryAsync()
     {
-        if (_dialogService == null || _imageRepository == null || _categoryRepository == null)
-            return;
-
         var itemsToUpdate = SelectedItems.ToList();
         if (itemsToUpdate.Count == 0)
             return;
@@ -421,7 +411,7 @@ public partial class ThumbnailGridViewModel : ObservableObject
         _lastSelectedIndex = -1;
 
         // Invalidate search cache since data changed
-        _searchService?.InvalidateCache();
+        _searchService.InvalidateCache();
 
         // Report failures if any (Requirement 11.5)
         if (failedItems.Count > 0)
@@ -442,9 +432,6 @@ public partial class ThumbnailGridViewModel : ObservableObject
     [RelayCommand]
     private async Task BatchAddTagAsync()
     {
-        if (_dialogService == null || _imageRepository == null || _tagRepository == null)
-            return;
-
         var itemsToTag = SelectedItems.ToList();
         if (itemsToTag.Count == 0)
             return;
@@ -479,7 +466,7 @@ public partial class ThumbnailGridViewModel : ObservableObject
         _lastSelectedIndex = -1;
 
         // Invalidate search cache since data changed
-        _searchService?.InvalidateCache();
+        _searchService.InvalidateCache();
 
         // Report failures if any (Requirement 11.5)
         if (failedItems.Count > 0)
@@ -512,12 +499,18 @@ public partial class ThumbnailGridViewModel : ObservableObject
         };
 
         var sortedList = sorted.ToList();
-        Items.Clear();
-        foreach (var item in sortedList)
+
+        // 就地重排：移动项到正确位置，避免 Clear+Add 重建集合
+        for (int i = 0; i < sortedList.Count; i++)
         {
-            Items.Add(item);
+            var currentIndex = Items.IndexOf(sortedList[i]);
+            if (currentIndex != i)
+            {
+                Items.Move(currentIndex, i);
+            }
         }
     }
+
 
     /// <summary>
     /// Asynchronously loads thumbnails for the given items using IThumbnailService.
@@ -527,7 +520,7 @@ public partial class ThumbnailGridViewModel : ObservableObject
     /// </summary>
     private async Task LoadThumbnailsAsync(List<ThumbnailItem> thumbnailItems)
     {
-        if (_thumbnailService == null || thumbnailItems.Count == 0)
+        if (thumbnailItems.Count == 0)
             return;
 
         IsLoading = true;

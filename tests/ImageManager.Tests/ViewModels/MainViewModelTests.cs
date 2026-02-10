@@ -25,8 +25,18 @@ public class MainViewModelTests
         _imageRepository = Substitute.For<IImageRepository>();
         _fileDialogService = Substitute.For<IFileDialogService>();
         _dialogService = Substitute.For<IDialogService>();
-        _sidebar = new SidebarViewModel();
-        _thumbnailGrid = new ThumbnailGridViewModel();
+        _sidebar = new SidebarViewModel(
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<ITagRepository>(),
+            Substitute.For<IDialogService>(),
+            Substitute.For<ISearchService>());
+        _thumbnailGrid = new ThumbnailGridViewModel(
+            Substitute.For<IThumbnailService>(),
+            Substitute.For<IDialogService>(),
+            Substitute.For<IImageRepository>(),
+            Substitute.For<ISearchService>(),
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<ITagRepository>());
         _imagePreview = new ImagePreviewViewModel(
             Substitute.For<ITagRepository>(),
             Substitute.For<IImageRepository>(),
@@ -437,15 +447,16 @@ public class MainViewModelTests
         {
             new() { Id = 1, FileName = "test.jpg" }
         };
-        _searchService.SearchAsync("test", null, null).Returns(searchResults);
+        _searchService.SearchAsync(Arg.Any<string>(), Arg.Any<int?>(), Arg.Any<int?>())
+            .Returns(searchResults);
 
         var vm = CreateViewModel();
 
         // Act - change search text to a non-empty value
         vm.SearchText = "test";
 
-        // Allow async operation to complete (debounce delay is 300ms)
-        await Task.Delay(500);
+        // Allow async operation to complete (debounce delay is 300ms + buffer for thread pool scheduling)
+        await Task.Delay(1000);
 
         // Assert - OnSearchTextChanged triggers debounced RefreshThumbnailGridAsync which calls SearchAsync
         await _searchService.Received().SearchAsync("test", null, null);

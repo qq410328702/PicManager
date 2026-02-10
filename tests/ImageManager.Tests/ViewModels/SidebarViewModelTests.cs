@@ -1,6 +1,7 @@
 using FluentAssertions;
 using ImageManager.Data;
 using ImageManager.Models;
+using ImageManager.Services;
 using ImageManager.ViewModels;
 using NSubstitute;
 
@@ -10,24 +11,28 @@ public class SidebarViewModelTests
 {
     private readonly ICategoryRepository _categoryRepository;
     private readonly ITagRepository _tagRepository;
+    private readonly IDialogService _dialogService;
+    private readonly ISearchService _searchService;
 
     public SidebarViewModelTests()
     {
         _categoryRepository = Substitute.For<ICategoryRepository>();
         _tagRepository = Substitute.For<ITagRepository>();
+        _dialogService = Substitute.For<IDialogService>();
+        _searchService = Substitute.For<ISearchService>();
     }
 
     private SidebarViewModel CreateViewModel()
     {
-        return new SidebarViewModel(_categoryRepository, _tagRepository);
+        return new SidebarViewModel(_categoryRepository, _tagRepository, _dialogService, _searchService);
     }
 
     #region Constructor Tests
 
     [Fact]
-    public void ParameterlessConstructor_InitializesEmptyCollections()
+    public void Constructor_InitializesEmptyCollections()
     {
-        var vm = new SidebarViewModel();
+        var vm = CreateViewModel();
 
         vm.Categories.Should().BeEmpty();
         vm.Tags.Should().BeEmpty();
@@ -86,12 +91,13 @@ public class SidebarViewModelTests
     }
 
     [Fact]
-    public async Task LoadCategoriesAsync_WithParameterlessConstructor_DoesNotThrow()
+    public async Task LoadCategoriesAsync_WithMockedDependencies_DoesNotThrow()
     {
         // Arrange
-        var vm = new SidebarViewModel();
+        _categoryRepository.GetAllAsync().Returns(new List<Category>());
+        var vm = CreateViewModel();
 
-        // Act & Assert - should not throw even without repositories
+        // Act & Assert - should not throw with mocked repositories
         await vm.LoadCategoriesAsync();
         vm.Categories.Should().BeEmpty();
     }
@@ -135,10 +141,11 @@ public class SidebarViewModelTests
     }
 
     [Fact]
-    public async Task LoadTagsAsync_WithParameterlessConstructor_DoesNotThrow()
+    public async Task LoadTagsAsync_WithMockedDependencies_DoesNotThrow()
     {
         // Arrange
-        var vm = new SidebarViewModel();
+        _tagRepository.GetAllAsync().Returns(new List<Tag>());
+        var vm = CreateViewModel();
 
         // Act & Assert
         await vm.LoadTagsAsync();
@@ -176,10 +183,17 @@ public class SidebarViewModelTests
     }
 
     [Fact]
-    public async Task AddCategoryCommand_WithParameterlessConstructor_DoesNotThrow()
+    public async Task AddCategoryCommand_WithMockedDependencies_DoesNotThrow()
     {
         // Arrange
-        var vm = new SidebarViewModel();
+        _categoryRepository.AddAsync(Arg.Any<Category>()).Returns(callInfo =>
+        {
+            var cat = callInfo.Arg<Category>();
+            cat.Id = 1;
+            return cat;
+        });
+        _categoryRepository.GetAllAsync().Returns(new List<Category>());
+        var vm = CreateViewModel();
 
         // Act & Assert - should not throw
         await vm.AddCategoryCommand.ExecuteAsync(null);
@@ -198,6 +212,8 @@ public class SidebarViewModelTests
         {
             new() { Id = 1, Name = "新名称" }
         });
+        _dialogService.ShowInputDialogAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>())
+            .Returns("新名称");
         var vm = CreateViewModel();
 
         // Act

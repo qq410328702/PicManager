@@ -38,55 +38,81 @@ public class ImageImportService : IImageImportService
 
         Directory.CreateDirectory(_storageDirectory);
 
-        for (int i = 0; i < fileList.Count; i++)
+        // Phase 1: Concurrent hash computation + duplicate detection
+        var semaphore = new SemaphoreSlim(5, 5);
+        var prepTasks = fileList.Select(async filePath =>
+        {
+            await semaphore.WaitAsync(cancellationToken);
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (!File.Exists(filePath) || !IsSupportedFormat(filePath))
+                    return (FilePath: filePath, Hash: (string?)null, Status: "skipped");
+
+                var hash = await FileHashHelper.ComputeHashAsync(filePath);
+                var existing = await _imageRepository.GetByHashAsync(hash);
+                if (existing != null)
+                    return (FilePath: filePath, Hash: (string?)hash, Status: "duplicate");
+
+                return (FilePath: filePath, Hash: (string?)hash, Status: "ready");
+            }
+            finally
+            {
+                semaphore.Release();
+            }
+        });
+
+        var prepResults = await Task.WhenAll(prepTasks);
+
+        // Classify results from Phase 1 and report progress for skipped/duplicate files
+        var completed = 0;
+        var readyFiles = new List<(string FilePath, string? Hash, string Status)>();
+
+        foreach (var prep in prepResults)
+        {
+            if (prep.Status == "skipped")
+            {
+                skippedFiles.Add(prep.FilePath);
+                completed++;
+                progress?.Report(new ImportProgress(completed, total, Path.GetFileName(prep.FilePath)));
+            }
+            else if (prep.Status == "duplicate")
+            {
+                duplicateFiles.Add(prep.FilePath);
+                completed++;
+                progress?.Report(new ImportProgress(completed, total, Path.GetFileName(prep.FilePath)));
+            }
+            else
+            {
+                readyFiles.Add(prep);
+            }
+        }
+
+        // Phase 2: Serial file copy + database write
+        foreach (var prep in readyFiles)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var filePath = fileList[i];
+            completed++;
+            progress?.Report(new ImportProgress(completed, total, Path.GetFileName(prep.FilePath)));
 
-            progress?.Report(new ImportProgress(i + 1, total, Path.GetFileName(filePath)));
-
-            // Check if file exists
-            if (!File.Exists(filePath))
-            {
-                skippedFiles.Add(filePath);
-                continue;
-            }
-
-            // Check if format is supported
-            if (!IsSupportedFormat(filePath))
-            {
-                skippedFiles.Add(filePath);
-                continue;
-            }
-
-            // Compute file hash for duplicate detection
-            var fileHash = await FileHashHelper.ComputeHashAsync(filePath);
-
-            // Check for duplicates
-            var existing = await _imageRepository.GetByHashAsync(fileHash);
-            if (existing != null)
-            {
-                duplicateFiles.Add(filePath);
-                continue;
-            }
-
-            // Copy file to storage directory with hash-based name to avoid conflicts
-            var extension = Path.GetExtension(filePath);
+            var fileHash = prep.Hash!;
+            var extension = Path.GetExtension(prep.FilePath);
             var storageName = $"{fileHash}{extension}";
             var storagePath = Path.Combine(_storageDirectory, storageName);
 
             if (!File.Exists(storagePath))
             {
                 if (mode == ImportMode.Move)
-                    File.Move(filePath, storagePath);
+                    File.Move(prep.FilePath, storagePath);
                 else
-                    File.Copy(filePath, storagePath, overwrite: false);
+                    File.Copy(prep.FilePath, storagePath, overwrite: false);
             }
             else if (mode == ImportMode.Move)
             {
                 // Storage file already exists (same hash), just delete the source
-                File.Delete(filePath);
+                File.Delete(prep.FilePath);
             }
 
             // Extract metadata (use storagePath since file may have been moved)
@@ -95,8 +121,8 @@ public class ImageImportService : IImageImportService
 
             var imageInfo = new ImageInfo
             {
-                FileName = Path.GetFileName(filePath),
-                FilePath = filePath,
+                FileName = Path.GetFileName(prep.FilePath),
+                FilePath = prep.FilePath,
                 StoragePath = storagePath,
                 FileSize = fileInfo.Length,
                 Width = width,
@@ -105,13 +131,14 @@ public class ImageImportService : IImageImportService
                 ImportedAt = DateTime.UtcNow
             };
 
-            // Save to repository
+            // Save to repository (serial to avoid concurrent DB conflicts)
             var saved = await _imageRepository.AddAsync(imageInfo);
             importedImages.Add(saved);
         }
 
         return new ImportResult(importedImages, skippedFiles, duplicateFiles);
     }
+
 
     private static (int Width, int Height) GetImageDimensions(string filePath)
     {

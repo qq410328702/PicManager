@@ -91,12 +91,7 @@ public class ImageRepository : IImageRepository
     public async Task DeleteAsync(int imageId)
     {
         await using var context = await _contextFactory.CreateDbContextAsync();
-        var image = await context.Images.FindAsync(imageId);
-        if (image != null)
-        {
-            context.Images.Remove(image);
-            await context.SaveChangesAsync();
-        }
+        await context.Images.Where(i => i.Id == imageId).ExecuteDeleteAsync();
     }
 
 

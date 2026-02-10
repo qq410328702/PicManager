@@ -2,7 +2,10 @@ using FluentAssertions;
 using FsCheck;
 using FsCheck.Fluent;
 using FsCheck.Xunit;
+using ImageManager.Data;
+using ImageManager.Services;
 using ImageManager.ViewModels;
+using NSubstitute;
 
 namespace ImageManager.Tests.ViewModels;
 
@@ -84,12 +87,18 @@ public class SortCorrectnessPropertyTests
     }
 
     /// <summary>
-    /// Creates a ThumbnailGridViewModel using the parameterless constructor (for testing).
+    /// Creates a ThumbnailGridViewModel with mocked dependencies (for testing).
     /// Populates Items with the given list.
     /// </summary>
     private static ThumbnailGridViewModel CreateViewModelWithItems(List<ThumbnailItem> items)
     {
-        var vm = new ThumbnailGridViewModel();
+        var vm = new ThumbnailGridViewModel(
+            Substitute.For<IThumbnailService>(),
+            Substitute.For<IDialogService>(),
+            Substitute.For<IImageRepository>(),
+            Substitute.For<ISearchService>(),
+            Substitute.For<ICategoryRepository>(),
+            Substitute.For<ITagRepository>());
         foreach (var item in items)
         {
             vm.Items.Add(item);

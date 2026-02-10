@@ -13,10 +13,10 @@ namespace ImageManager.ViewModels;
 /// </summary>
 public partial class SidebarViewModel : ObservableObject
 {
-    private readonly ICategoryRepository? _categoryRepository;
-    private readonly ITagRepository? _tagRepository;
-    private readonly IDialogService? _dialogService;
-    private readonly ISearchService? _searchService;
+    private readonly ICategoryRepository _categoryRepository;
+    private readonly ITagRepository _tagRepository;
+    private readonly IDialogService _dialogService;
+    private readonly ISearchService _searchService;
 
     [ObservableProperty]
     private ObservableCollection<Category> categories = new();
@@ -37,16 +37,9 @@ public partial class SidebarViewModel : ObservableObject
     public Action? SelectionChanged { get; set; }
 
     /// <summary>
-    /// Parameterless constructor for backward compatibility (used in tests and design-time).
-    /// </summary>
-    public SidebarViewModel()
-    {
-    }
-
-    /// <summary>
     /// DI constructor that accepts repository dependencies and IDialogService.
     /// </summary>
-    public SidebarViewModel(ICategoryRepository categoryRepository, ITagRepository tagRepository, IDialogService? dialogService = null, ISearchService? searchService = null)
+    public SidebarViewModel(ICategoryRepository categoryRepository, ITagRepository tagRepository, IDialogService dialogService, ISearchService searchService)
     {
         _categoryRepository = categoryRepository;
         _tagRepository = tagRepository;
@@ -78,8 +71,6 @@ public partial class SidebarViewModel : ObservableObject
     /// </summary>
     public async Task LoadCategoriesAsync()
     {
-        if (_categoryRepository == null) return;
-
         var categoryList = await _categoryRepository.GetAllAsync();
         Categories = new ObservableCollection<Category>(categoryList);
     }
@@ -89,8 +80,6 @@ public partial class SidebarViewModel : ObservableObject
     /// </summary>
     public async Task LoadTagsAsync()
     {
-        if (_tagRepository == null) return;
-
         var tagList = await _tagRepository.GetAllAsync();
         Tags = new ObservableCollection<Tag>(tagList);
     }
@@ -102,8 +91,6 @@ public partial class SidebarViewModel : ObservableObject
     [RelayCommand]
     private async Task AddCategoryAsync()
     {
-        if (_categoryRepository == null) return;
-
         var newCategory = new Category
         {
             Name = "新建分类",
@@ -113,7 +100,7 @@ public partial class SidebarViewModel : ObservableObject
         await _categoryRepository.AddAsync(newCategory);
 
         // Invalidate search cache after data change
-        _searchService?.InvalidateCache();
+        _searchService.InvalidateCache();
 
         await LoadCategoriesAsync();
     }
@@ -125,19 +112,16 @@ public partial class SidebarViewModel : ObservableObject
     [RelayCommand]
     private async Task RenameCategoryAsync(Category category)
     {
-        if (_categoryRepository == null || category == null) return;
+        if (category == null) return;
 
-        if (_dialogService != null)
-        {
-            var newName = await _dialogService.ShowInputDialogAsync("重命名分类", "请输入新的分类名称：", category.Name);
-            if (string.IsNullOrWhiteSpace(newName)) return;
-            category.Name = newName.Trim();
-        }
+        var newName = await _dialogService.ShowInputDialogAsync("重命名分类", "请输入新的分类名称：", category.Name);
+        if (string.IsNullOrWhiteSpace(newName)) return;
+        category.Name = newName.Trim();
 
         await _categoryRepository.UpdateAsync(category);
 
         // Invalidate search cache after data change
-        _searchService?.InvalidateCache();
+        _searchService.InvalidateCache();
 
         await LoadCategoriesAsync();
     }
@@ -150,14 +134,14 @@ public partial class SidebarViewModel : ObservableObject
     [RelayCommand]
     private async Task DeleteCategoryAsync(Category category)
     {
-        if (_categoryRepository == null || category == null) return;
+        if (category == null) return;
 
         var wasSelected = SelectedCategory?.Id == category.Id;
 
         await _categoryRepository.DeleteAsync(category.Id);
 
         // Invalidate search cache after data change
-        _searchService?.InvalidateCache();
+        _searchService.InvalidateCache();
 
         await LoadCategoriesAsync();
 

@@ -234,7 +234,9 @@ public class ImageRepositoryTests : IDisposable
 
         await _repository.DeleteAsync(image.Id);
 
-        var fromDb = await _context.Images.FindAsync(image.Id);
+        // ExecuteDeleteAsync bypasses the change tracker, so we must query the database directly
+        // using AsNoTracking to avoid returning cached entities.
+        var fromDb = await _context.Images.AsNoTracking().FirstOrDefaultAsync(i => i.Id == image.Id);
         fromDb.Should().BeNull();
     }
 
